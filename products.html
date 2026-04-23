@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <!-- <script src="./libs/axios.min.js"></script> -->
+
+    
+<style>
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: #062047;
+        color: #64ffda;
+    }
+
+    a {
+        text-decoration: none;
+        color: #82b1ff;
+        margin: 0 10px;
+        font-weight: bold;
+        transition: color 0.2s ease;
+    }
+
+    a:hover {
+        color: #ffab40;
+    }
+
+
+    #productsListDiv {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 30px;
+        gap: 20px;
+    }
+
+    #productsListDiv > div {
+        background: #1e1e2f;
+        border: 1px solid #2f2f3f;
+        width: 240px;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #productsListDiv > div:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 30px rgba(0, 255, 255, 0.2);
+    }
+
+    #productsListDiv > div > p {
+        margin: 10px 0;
+        font-size: 16px;
+        color: #cfd8dc;
+    }
+
+    #productsListDiv > div > p > span:nth-child(2) {
+        font-size: 28px;
+        color: #6495ff;
+        font-weight: bold;
+    }
+
+    .delete,
+    .edit {
+        padding: 6px 12px;
+        border: 2px solid;
+        border-radius: 8px;
+        font-weight: bold;
+        cursor: pointer;
+        margin-right: 10px;
+        transition: all 0.2s ease-in-out;
+    }
+
+    .delete {
+        background-color: #ff5252;
+        color: white;
+        border-color: #ff1744;
+    }
+
+    .delete:hover {
+        background-color: #c51162;
+        border-color: #880e4f;
+    }
+
+    .edit {
+        background-color: #00bcd4;
+        color: black;
+        border-color: #00acc1;
+    }
+
+    .edit:hover {
+        background-color: #0097a7;
+        color: white;
+    }
+
+    .updateForm {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: #1f1f2e;
+        padding: 30px 40px;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8);
+        z-index: 10;
+    }
+
+    .updateForm > label {
+        display: block;
+        margin: 10px 0 4px;
+        font-weight: bold;
+        color: #82b1ff;
+    }
+
+    .updateForm > input {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #444;
+        border-radius: 6px;
+        margin-bottom: 15px;
+        background: #29293d;
+        color: #e0e0e0;
+    }
+
+    .updateForm > button {
+        background-color: #7c4dff;
+        color: white;
+        border: none;
+        padding: 10px 15px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+
+    .updateForm > button:hover {
+        background-color: #6200ea;
+    }
+</style>
+
+
+</head>
+
+<body>
+    <h1>Eman Express</h1>
+
+    <a href="./index.html">Home</a>
+    <a href="./products.html">All Products</a>
+
+
+    <div id="productsListDiv">
+    </div>
+
+
+    <div id="updateForm">
+
+    </div>
+
+
+    <script>
+
+        let baseUrl;
+
+        if (window.location.href.indexOf("https") === -1) {
+            baseUrl = "http://localhost:3000";
+        } else {
+            baseUrl = "https://mongodb-crud-ecommerce-store.herokuapp.com";
+        }
+
+        async function getAllProducts() {
+            try {
+
+                const response = await axios.get(baseUrl + "/products");
+                console.log(response.data.data);
+
+                let productsListDiv = document.querySelector("#productsListDiv")
+
+                productsListDiv.innerHTML = "";
+                response.data.data.map(eachProduct => {
+
+                    productsListDiv.innerHTML +=
+                        `<div>
+                            <img src="./img/airpod.webp" alt="">
+                            <p> ${eachProduct.productName} </p>
+                            <p> 
+                                <span>${eachProduct.currencyCode}</span> 
+                                <span>${eachProduct.productPrice}</span> 
+                            </p>
+                            <p> ${eachProduct.numberOfSale || 0} sold </p>
+                            <p> ${(eachProduct.isFreeShipping) ? "free shipping" : "no free shipping"} </p>
+                            <p>${eachProduct.shopName}</p>
+                            <button class="delete" onclick="deleteProduct('${eachProduct._id}')">Delete</button>
+                            <button class="edit" onclick="editProduct('${eachProduct._id}')">Edit</button>
+
+                        </div>`
+                })
+
+            } catch (error) {
+                console.error(error);
+            }
+        }
+        getAllProducts();
+
+        async function deleteProduct(id) {
+            console.log("productId: ", id);
+
+            let response = await axios
+                .delete(`${baseUrl}/product/${id}`)
+                .catch(e => {
+                    console.log("error: ", e);
+                    return;
+                });
+
+            if (response) {
+                console.log('deleted');
+                getAllProducts();
+            }
+        }
+
+        async function editProduct(id) {
+            console.log("id: ", id);
+
+            let response = await axios
+                .get(`${baseUrl}/product/${id}`)
+                .catch(e => {
+                    console.log("error: ", e);
+                    return;
+                });
+
+            if (response) {
+                console.log('product: ', response.data.data);
+
+                let product = response.data.data;
+
+                document.querySelector("#updateForm").innerHTML = `
+                
+                <form class="updateForm" onsubmit="completeUpdate(); return false ">
+                    <label for="productId">Product Id</label>
+                    <input type="text" id="productId" value="${product._id}" disabled>
+                    <br>
+
+                    <label for="productName">Product Name</label>
+                    <input type="text" id="productName" value="${product.productName}" required>
+                    <br>
+
+                    <label for="productPrice">Product Price</label>
+                    <input type="number" id="productPrice" value="${product.productPrice}" required>
+                    <br>
+
+                    <label for="currencyCode">Currency Code</label>
+                    <input type="text" id="currencyCode" value="${product.currencyCode}" required>
+                    <br>
+
+                    <label for="numberOfSale">Number Of Sale</label>
+                    <input type="number" id="numberOfSale" value="${product.numberOfSale}" required>
+                    <br>
+
+                    <label for="rating">Product Rating</label>
+                    <input type="number" min="0" max="5" id="rating" value="${product.rating}" required>
+                    <br>
+
+                    <label for="isFreeShipping">Free Shipping</label>
+                    <select name="isFreeShipping" id="isFreeShipping">
+                        <option ${(product.isFreeShipping) ? "selected" : ""} value="true">Yes</option>
+                        <option ${(!product.isFreeShipping) ? "selected" : ""} value="false">No</option>
+                    </select>
+                    <br>
+
+                    <label for="shopName">shop Name</label>
+                    <input type="text" id="shopName" value="${product.shopName}" required>
+                    <br>
+
+                    <input type="submit" value="Complete Update">
+                </form>
+                `
+
+
+
+
+
+
+
+
+            }
+        }
+
+
+        function completeUpdate() {
+            let productId = document.querySelector("#productId").value;
+            let productName = document.querySelector("#productName").value;
+            let productPrice = document.querySelector("#productPrice").value;
+            let currencyCode = document.querySelector("#currencyCode").value;
+            let numberOfSale = document.querySelector("#numberOfSale").value;
+            let rating = document.querySelector("#rating").value;
+            let isFreeShipping = document.querySelector("#isFreeShipping").value;
+            let shopName = document.querySelector("#shopName").value;
+
+
+            axios.put(`${baseUrl}/product/${productId}`, {
+                productName,
+                productPrice,
+                currencyCode,
+                numberOfSale,
+                rating,
+                isFreeShipping,
+                shopName,
+            })
+                .then(function (response) {
+                    console.log(response.data);
+                    document.querySelector("#updateForm").innerHTML = ``;
+                    getAllProducts();
+                })
+                .catch(function (error) {
+                    console.log(error.response.data);
+                });
+        }
+
+
+    </script>
+
+
+</body>
+
+</html>
